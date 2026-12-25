@@ -21,11 +21,13 @@ export default function TabsLayout() {
       sceneStyle: { backgroundColor: theme.bg },
     }}>
       <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="transactions" options={{ title: 'Spend' }} />
-      <Tabs.Screen name="jars" options={{ title: 'Save' }} />
-      <Tabs.Screen name="budgets" options={{ title: 'Plan' }} />
-      <Tabs.Screen name="agent" options={{ title: 'Ask' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+      <Tabs.Screen name="insights" options={{ title: 'Insights' }} />
+      <Tabs.Screen name="wishlist" options={{ title: 'Wishlist' }} />
+      <Tabs.Screen name="transactions" options={{ href: null }} />
+      <Tabs.Screen name="jars" options={{ href: null }} />
+      <Tabs.Screen name="budgets" options={{ href: null }} />
+      <Tabs.Screen name="agent" options={{ href: null }} />
+      <Tabs.Screen name="settings" options={{ href: null }} />
     </Tabs>
   );
 }

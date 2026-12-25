@@ -10,7 +10,7 @@ import JellyMascot from '../../src/components/JellyMascot';
 import { jellyColors, radii, spacing } from '../../src/theme/tokens';
 let listener;
 try { listener = require('paisa-notifications'); } catch {}
-const LANGUAGES = ['en-IN', 'hi-IN', 'ta-IN', 'te-IN', 'bn-IN'];
+const LANGUAGES = {"en-IN": "English", "hi-IN": "हिन्दी", "ta-IN": "தமிழ்", "te-IN": "తెలుగు", "bn-IN": "বাংলা", "gu-IN": "ગુજરાતી", "kn-IN": "ಕನ್ನಡ", "ml-IN": "മലയാളം", "mr-IN": "मराठी", "od-IN": "ଓଡ଼ିଆ", "pa-IN": "ਪੰਜਾਬੀ"};
 
 export default function Settings() {
   const { theme, mode, toggle } = useTheme();
@@ -133,9 +133,9 @@ export default function Settings() {
           {token ? (
             <Card style={{ borderRadius: radii.xl }}>
               <Heading size="h2">Spoken replies</Heading>
-              <Muted style={{ marginTop: 4, marginBottom: 8 }}>Choose the language PAISA uses when reading replies.</Muted>
+              <Muted style={{ marginTop: 4, marginBottom: 8 }}>Choose the language PAISA uses for voice conversations.</Muted>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {LANGUAGES.map(code => <Chip key={code} label={code} active={code === language} onPress={() => chooseLanguage(code)} />)}
+                {Object.keys(LANGUAGES).map(code => <Chip key={code} label={LANGUAGES[code]} active={code === language} onPress={() => chooseLanguage(code)} />)}
               </View>
               <Button title="Reports, export and statements" variant="secondary" onPress={() => router.push('/records')} style={{ marginTop: spacing.md }} />
               <Button title="See insights" variant="secondary" onPress={() => router.push('/insights')} style={{ marginTop: 8 }} />

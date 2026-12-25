@@ -38,7 +38,7 @@ export default function Agent() {
     if (!confirmed && !input.trim()) return;
     setLoading(true);
     try {
-      const r = await api.agentChat(input, confirmed, pending);
+      const r = await api.agentChat(input, confirmed, pending, await storage.getItem('paisa_language'));
       setHistory(h => [...h, { question: confirmed ? 'Confirm' : input, answer: r.reply }]);
       setReply(r.reply); setPending(r.pendingConfirmation || null); setMessage('');
       player.pause(); setSpoken('');
@@ -71,11 +71,11 @@ export default function Agent() {
           if (!file.size || file.size > 25 * 1024 * 1024) throw new Error('Record a shorter, nonempty message.');
           body.append('audio', { uri: file.uri, name: 'message.m4a', type: 'audio/mp4' });
         }
+        body.append('language_code', (await storage.getItem('paisa_language')) || 'en-IN');
         const result = await api.transcribe(body);
         setTranscribing(false);
         if (!result.transcript?.trim()) throw new Error('No speech recognized. Try again.');
         setMessage(result.transcript);
-        await send(false, result.transcript);
       }
     } catch (e) { setTranscribing(false); Alert.alert('Recording', e.message); }
     finally { setLoading(false); }
@@ -118,7 +118,7 @@ export default function Agent() {
         <View style={{ flex: 1, alignItems: wide ? 'flex-start' : 'center' }}>
           <Badge label="JELLY 01 · AI ASSISTANT" tone="accent" />
           <Heading size="display" style={{ marginTop: 8, textAlign: wide ? 'left' : 'center' }}>Ask your money anything.</Heading>
-          <Muted style={{ marginTop: 6, textAlign: wide ? 'left' : 'center', fontSize: 14 }}>Type or talk in English, Hindi or Hinglish. PAISA uses your real recorded data and asks before changing anything.</Muted>
+          <Muted style={{ marginTop: 6, textAlign: wide ? 'left' : 'center', fontSize: 14 }}>Choose your conversation language in Settings. PAISA uses your real recorded data and asks before changing anything.</Muted>
         </View>
       </View>
 
@@ -142,10 +142,10 @@ export default function Agent() {
         <View style={{ flex: wide ? 0.85 : undefined, width: '100%', gap: spacing.md }}>
           <Card style={{ borderRadius: radii.xl, padding: wide ? 22 : 16, borderTopWidth: 3, borderTopColor: jellyColors.ai.base }}>
             <Heading size="h2">{recording.isRecording ? 'Listening…' : transcribing ? 'Transcribing…' : 'Your message'}</Heading>
-            <Muted style={{ marginTop: 4, marginBottom: spacing.md }}>{recording.isRecording ? 'Speak clearly. Tap again to stop and send.' : 'Write a message or record your voice.'}</Muted>
+            <Muted style={{ marginTop: 4, marginBottom: spacing.md }}>{recording.isRecording ? 'Speak clearly. Tap again to review your transcript.' : 'Write a message or record your voice.'}</Muted>
             <Input label="Message" value={message} onChangeText={setMessage} placeholder="Can I afford ₹2,500 headphones?" multiline />
             <Button title={loading ? 'Thinking…' : 'Send message'} onPress={() => send(false)} disabled={busy || recording.isRecording || !message.trim()} />
-            <Button title={recording.isRecording ? 'Stop and send' : transcribing ? 'Transcribing…' : 'Record voice message'} variant="secondary" onPress={microphone} disabled={loading || transcribing} style={{ marginTop: 8 }} />
+            <Button title={recording.isRecording ? 'Review transcript' : transcribing ? 'Transcribing…' : 'Record voice message'} variant="secondary" onPress={microphone} disabled={loading || transcribing} style={{ marginTop: 8 }} />
             {busy ? <Muted style={{ marginTop: 8, textAlign: 'center' }}>{transcribing ? 'Turning your voice into text…' : 'PAISA is checking your numbers…'}</Muted> : null}
           </Card>
 

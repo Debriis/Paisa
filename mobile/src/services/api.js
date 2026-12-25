@@ -30,6 +30,11 @@ async function request(path, { method = 'GET', body, headers = {}, binary = fals
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+  if (res.status === 401 && token && !path.startsWith('/auth/') && await getToken() === token) {
+    await clearToken();
+    const { router } = require('expo-router');
+    router.replace('/account');
+  }
   if (!res.ok) throw new Error((data && data.error) || res.statusText || `HTTP ${res.status}`);
   if(method==="POST" && path==="/transactions") signalJelly("spend","success");
   if(method==="POST" && path.startsWith("/jars/")) signalJelly("save","celebration");
@@ -69,7 +74,7 @@ export const api = {
   simulate: (amount,category) => request('/simulation', { method: 'POST', body: { amount,category } }),
   reportWeekly: () => request('/reports/weekly'),
   reportMonthly: () => request('/reports/monthly'),
-  agentChat: (message, confirmed, pendingAction) => request('/agent/chat', { method: 'POST', body: { message, confirmed, pendingAction } }),
+  agentChat: (message, confirmed, pendingAction, language_code) => request('/agent/chat', { method: 'POST', body: { message, confirmed, pendingAction, language_code } }),
   agentHistory:()=>request('/agent/history'),
   agentStatus: () => request('/agent/status'),
   speak: (text, language_code) => request('/agent/speak', { method: 'POST', body: { text, language_code } }),

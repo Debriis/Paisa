@@ -64,12 +64,14 @@ export default function AuthScreen() {
     setLoading(true);
     setSuccess(false);
     try {
-      if (mode === 'register') await api.register(email.trim(), password, name.trim());
+      if (mode === 'register') {
+        await api.register(email.trim(), password, name.trim());
+        setMode('login');
+      }
       const r = await api.login(email.trim(), password);
       if (!r?.token) throw new Error('Login did not return a session token.');
       await api.setToken(r.token);
-      let profile = null;
-      try { profile = (await api.profile()).profile; } catch (e) { profile = null; }
+      const { profile } = await api.profile();
       targetRoute.current = profile && !profile.onboarding_complete ? '/onboarding' : '/(tabs)';
       setSuccess(true);
       setTransforming(true);

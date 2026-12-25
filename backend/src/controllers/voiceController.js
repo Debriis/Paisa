@@ -3,7 +3,7 @@ const { stt, tts, hasKey } = require('../services/sarvam/sarvamClient');
 async function transcribe(req, res, next) {
   try {
     if (!req.file?.size || !['audio/wav','audio/x-wav','audio/mp4','audio/m4a','audio/mpeg','audio/webm'].includes(req.file.mimetype)) return res.status(400).json({ error: 'audio file required' });
-    const data = await stt(req.file.buffer, req.file.originalname || 'audio.wav', {contentType:req.file.mimetype});
+    const data = await stt(req.file.buffer, req.file.originalname || 'audio.wav', {contentType:req.file.mimetype, language_code:req.body?.language_code});
     res.json(data);
   } catch (e) { next(e); }
 }

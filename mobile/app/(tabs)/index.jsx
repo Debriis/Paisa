@@ -131,7 +131,7 @@ export default function Home() {
         </View>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
           <Button title="Add transaction" onPress={() => router.push('/(tabs)/transactions')} style={{ flex: 1 }} />
-          <Button title="Ask PAISA" variant="secondary" onPress={() => router.push('/(tabs)/agent')} style={{ flex: 1, borderColor: 'rgba(255,255,255,0.35)' }} />
+          <Button title="Talk to PAISA" variant="secondary" onPress={() => router.push('/(tabs)/agent')} style={{ flex: 1, borderColor: 'rgba(255,255,255,0.35)' }} />
         </View>
       </Card>
 
