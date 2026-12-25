@@ -1,0 +1,14 @@
+const express = require('express');
+const multer = require('multer');
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
+const router = express.Router();
+const { requireAuth } = require('../middleware/auth');
+const c = require('../controllers/agentController');
+const v = require('../controllers/voiceController');
+router.use(requireAuth);
+router.get('/history',async(req,res,next)=>{try{res.json(await require('../services/sarvam/agentService').history(req.userId));}catch(e){next(e);}});
+router.post('/chat', c.chat);
+router.post('/transcribe', upload.single('audio'), v.transcribe);
+router.post('/speak', v.speak);
+router.get('/status', v.status);
+module.exports = router;

@@ -1,0 +1,12 @@
+const express = require('express');
+const router = express.Router();
+const { requireAuth } = require('../middleware/auth');
+const c = require('../controllers/jarController');
+router.use(requireAuth);
+router.get('/', c.list);
+router.post('/', c.create);
+router.post('/transfer', c.transfer);
+router.post('/add-to-savings', c.addToSavings);
+router.post('/:id/lock', c.lock);
+router.get('/history', c.history);
+module.exports = router;

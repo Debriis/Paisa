@@ -1,0 +1,35 @@
+﻿# Secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# Dependencies
+**/node_modules/
+
+# Expo
+**/.expo/
+dist/
+web-build/
+
+# Android build files
+**/.gradle/
+**/build/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Logs
+*.log
+coverage/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local history backup and generated previews
+.mobile-git-backup/
+**/dist-fluid*/
+mobile/motion-captures/
+mobile/mascot-*.png
+

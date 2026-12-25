@@ -1,0 +1,10 @@
+const express = require('express');
+const router = express.Router();
+const { requireAuth } = require('../middleware/auth');
+const c = require('../controllers/budgetController');
+router.use(requireAuth);
+router.get('/', c.list);
+router.get('/status', c.status);
+router.post('/', c.upsert);
+router.delete('/:id', c.remove);
+module.exports = router;

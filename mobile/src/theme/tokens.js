@@ -1,0 +1,80 @@
+export const colors = {
+  light: {
+    bg: '#F3F7FC',
+    bgAlt: '#E9F0FB',
+    surface: '#FFFFFF',
+    elevated: '#FFFFFF',
+    text: '#0B1220',
+    textSoft: '#1E293B',
+    muted: '#64748B',
+    border: '#E2E8F0',
+    borderStrong: '#CBD5E1',
+    primary: '#2F6BFF',
+    primaryDeep: '#1D4ED8',
+    primarySoft: '#E8F0FF',
+    primaryText: '#FFFFFF',
+    accent: '#7C5CFF',
+    accentSoft: '#F0ECFF',
+    success: '#0EA47A',
+    successSoft: '#E3F8F1',
+    warning: '#D97706',
+    warningSoft: '#FFF4DE',
+    danger: '#DC3D43',
+    dangerSoft: '#FFE9EA',
+    focus: '#2F6BFF',
+    overlay: 'rgba(11,18,32,0.45)',
+    shadow: '#0B1220',
+  },
+  dark: {
+    bg: '#070B14',
+    bgAlt: '#0B1220',
+    surface: '#0F172A',
+    elevated: '#162033',
+    text: '#F8FAFC',
+    textSoft: '#E2E8F0',
+    muted: '#94A3B8',
+    border: '#243047',
+    borderStrong: '#334155',
+    primary: '#6B95FF',
+    primaryDeep: '#4F7DFF',
+    primarySoft: 'rgba(107,149,255,0.15)',
+    primaryText: '#06101F',
+    accent: '#A08CFF',
+    accentSoft: 'rgba(160,140,255,0.14)',
+    success: '#34D399',
+    successSoft: 'rgba(52,211,153,0.14)',
+    warning: '#FBBF24',
+    warningSoft: 'rgba(251,191,36,0.14)',
+    danger: '#F87171',
+    dangerSoft: 'rgba(248,113,113,0.14)',
+    focus: '#6B95FF',
+    overlay: 'rgba(0,0,0,0.65)',
+    shadow: '#000000',
+  },
+};
+
+export const jellyColors = {
+  ai: { base: '#7C5CFF', light: '#B8A8FF', deep: '#4C35C7', glow: 'rgba(124,92,255,0.35)' },
+  spend: { base: '#FF6B7A', light: '#FFB3BA', deep: '#C73549', glow: 'rgba(255,107,122,0.35)' },
+  save: { base: '#0EA47A', light: '#7BE3C4', deep: '#087354', glow: 'rgba(14,164,122,0.35)' },
+  plan: { base: '#F59E0B', light: '#FCD98A', deep: '#B76E00', glow: 'rgba(245,158,11,0.35)' },
+  insights: { base: '#2F6BFF', light: '#94B6FF', deep: '#1843B8', glow: 'rgba(47,107,255,0.35)' },
+};
+
+export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 };
+export const radii = { xs: 8, sm: 12, md: 16, lg: 22, xl: 30, xxl: 40, pill: 999 };
+export const typography = {
+  display: { fontSize: 34, fontWeight: '800', lineHeight: 40, letterSpacing: -0.8 },
+  hero: { fontSize: 44, fontWeight: '800', lineHeight: 50, letterSpacing: -1.2 },
+  h1: { fontSize: 26, fontWeight: '800', lineHeight: 32, letterSpacing: -0.4 },
+  h2: { fontSize: 19, fontWeight: '700', lineHeight: 25, letterSpacing: -0.2 },
+  h3: { fontSize: 16, fontWeight: '700', lineHeight: 22 },
+  body: { fontSize: 15, fontWeight: '400', lineHeight: 22 },
+  label: { fontSize: 13, fontWeight: '600', lineHeight: 18 },
+  caption: { fontSize: 12, fontWeight: '500', lineHeight: 16 },
+  numeric: { fontSize: 26, fontWeight: '800', lineHeight: 32, letterSpacing: -0.5 },
+  numericLarge: { fontSize: 40, fontWeight: '800', lineHeight: 46, letterSpacing: -1.2 },
+};
+export const fontFamily = 'System';
+export const layout = { maxWidth: 1180, gutter: 20, desktopBreakpoint: 900 };
+export const motion = { fast: 140, base: 240, slow: 520, hero: 1600 };

@@ -1,0 +1,15 @@
+// Keep Ninja object paths below Windows limits when the checkout is under OneDrive.
+if (System.getProperty('os.name').startsWith('Windows')) {
+  gradle.beforeProject { project ->
+    ['com.android.application', 'com.android.library'].each { plugin ->
+      project.pluginManager.withPlugin(plugin) {
+        project.androidComponents.finalizeDsl { android ->
+          def rootKey = Integer.toHexString(project.rootDir.absolutePath.hashCode())
+          def nativeRoot = new File(System.getenv('LOCALAPPDATA'), "paisa-cxx/" + rootKey)
+          android.externalNativeBuild.cmake.buildStagingDirectory = new File(nativeRoot, project.name)
+          android.defaultConfig.externalNativeBuild.cmake.arguments '-DCMAKE_OBJECT_PATH_MAX=128'
+        }
+      }
+    }
+  }
+}

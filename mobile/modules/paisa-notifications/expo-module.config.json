@@ -1,0 +1,7 @@
+{
+  "name": "paisa-notifications",
+  "platforms": ["android"],
+  "android": {
+    "modules": ["expo.modules.paisanotifications.PaisaNotificationsModule"]
+  }
+}

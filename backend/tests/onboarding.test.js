@@ -1,0 +1,94 @@
+const test = require('node:test');
+const assert = require('node:assert');
+
+const app = require('../src/app');
+const pool = require('../src/db/pool');
+let server, BASE;
+
+test.before(async () => {
+  await new Promise(resolve => { server = app.listen(0, '127.0.0.1', resolve); });
+  BASE = 'http://127.0.0.1:' + server.address().port;
+});
+test.after(async () => { await new Promise(resolve => server.close(resolve)); await pool.end(); });
+
+async function req(path, opts = {}) {
+  const r = await fetch(BASE + path, {
+    headers: { 'Content-Type': 'application/json', ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}) },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+async function registerLogin(email) {
+  await req('/auth/register', { method: 'POST', body: { email, password: 'secret123' } });
+  const login = await req('/auth/login', { method: 'POST', body: { email, password: 'secret123' } });
+  return login.token;
+}
+
+test('onboarding: 33000 income, 20 balance, 20000 fixed, 10000 savings is accepted', async () => {
+  const email = `onb1_${Date.now()}@paisa.dev`;
+  const token = await registerLogin(email);
+  const r = await req('/profile/onboarding', { method: 'POST', token, body: {
+    monthly_income: 33000, current_balance: 20, fixed_expenses: 20000, savings_target: 10000, daily_limit: 500,
+  } });
+  assert.equal(r.ok, true);
+  const p = await req('/profile', { token });
+  assert.equal(Number(p.profile.monthly_income), 33000);
+  assert.equal(Number(p.profile.current_balance), 20);
+  assert.equal(Number(p.profile.fixed_expenses), 20000);
+  assert.equal(Number(p.profile.savings_target), 10000);
+  const total = p.jars.reduce((a, j) => a + Number(j.balance), 0);
+  assert.equal(total, 20);
+});
+
+test('onboarding: 20000 income with 25000 fixed and 10000 savings is rejected', async () => {
+  const email = `onb2_${Date.now()}@paisa.dev`;
+  const token = await registerLogin(email);
+  await assert.rejects(req('/profile/onboarding', { method: 'POST', token, body: {
+    monthly_income: 20000, current_balance: 1000, fixed_expenses: 25000, savings_target: 10000, daily_limit: 500,
+  } }), /monthly income/i);
+});
+
+test('onboarding: 30000 balance with 20000 fixed and 5000 savings funds jars', async () => {
+  const email = `onb3_${Date.now()}@paisa.dev`;
+  const token = await registerLogin(email);
+  const r = await req('/profile/onboarding', { method: 'POST', token, body: {
+    monthly_income: 30000, current_balance: 30000, fixed_expenses: 20000, savings_target: 5000, daily_limit: 500,
+  } });
+  assert.equal(r.ok, true);
+  const p = await req('/profile', { token });
+  const fixed = p.jars.find(j => j.kind === 'custom' && j.name === 'Fixed Expenses');
+  const savings = p.jars.find(j => j.kind === 'savings');
+  const spendable = p.jars.find(j => j.kind === 'spendable');
+  assert.equal(Number(fixed.balance), 20000);
+  assert.equal(Number(savings.balance), 5000);
+  assert.equal(Number(spendable.balance), 5000);
+  const bal = await req('/transactions/balance', { token });
+  assert.equal(Number(bal.total), 30000);
+});
+
+test('onboarding: retry does not duplicate jars or change saved data', async () => {
+  const email = `onb4_${Date.now()}@paisa.dev`;
+  const token = await registerLogin(email);
+  await req('/profile/onboarding', { method: 'POST', token, body: {
+    monthly_income: 50000, current_balance: 100000, fixed_expenses: 20000, savings_target: 5000, daily_limit: 500,
+  } });
+  const before = await req('/profile', { token });
+  const retry = await req('/profile/onboarding', { method: 'POST', token, body: {
+    monthly_income: 99999, current_balance: 1, fixed_expenses: 1, savings_target: 1, daily_limit: 1,
+  } });
+  assert.equal(retry.ok, true);
+  assert.equal(retry.alreadyComplete, true);
+  const after = await req('/profile', { token });
+  assert.equal(after.jars.length, before.jars.length);
+  assert.equal(Number(after.profile.monthly_income), 50000);
+  assert.equal(Number(after.profile.current_balance), 100000);
+  for (const j of before.jars) {
+    const match = after.jars.find(x => x.id === j.id);
+    assert.ok(match);
+    assert.equal(Number(match.balance), Number(j.balance));
+  }
+});
