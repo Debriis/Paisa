@@ -48,7 +48,7 @@ function validateAmount(name, v) {
 
 async function getProfile(req, res, next) {
   try {
-    const { rows } = await pool.query(`SELECT * FROM financial_profiles WHERE user_id=$1`, [req.userId]);
+    const { rows } = await pool.query(`SELECT p.*, u.full_name FROM financial_profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1`, [req.userId]);
     const { rows: jars } = await pool.query(`SELECT * FROM money_jars WHERE user_id=$1`, [req.userId]);
     res.json({ profile: rows[0], jars });
   } catch (e) { next(e); }
@@ -104,6 +104,22 @@ async function onboarding(req, res, next) {
         `UPDATE financial_profiles SET monthly_income=$2, current_balance=$3, fixed_expenses=$4, savings_target=$5, daily_limit=$6, income_frequency=$7, next_income_date=$8, onboarding_complete=TRUE, updated_at=NOW() WHERE user_id=$1`,
         [req.userId, monthlyIncome, opening, fixed, savings, daily, freq, nextDate]
       );
+      const categories = [['Food', b.food], ['Transport', b.travel], ['Entertainment', b.fun]]
+        .map(([name, value]) => [name, validateAmount(name, value ?? 0)]);
+      const planned = categories.reduce((total, [, limit]) => total + paise(limit, true), 0);
+      if (planned && planned + paise(fixed, true) + paise(savings, true) > paise(opening, true)) {
+        throw Object.assign(new Error('Your planned jars exceed your current balance.'), { status: 400 });
+      }
+      for (const [name, limit] of categories) {
+        if (!limit) continue;
+        const category = await client.query(
+          'SELECT id FROM categories WHERE user_id IS NULL AND name=$1 LIMIT 1', [name]
+        );
+        if (!category.rowCount) throw Object.assign(new Error('Please seed the system categories first.'), {status: 503});
+        await client.query(`INSERT INTO budgets (user_id,category_id,monthly_limit,period)
+          VALUES ($1,$2,$3,'month') ON CONFLICT (user_id,category_id,period)
+          DO UPDATE SET monthly_limit=excluded.monthly_limit`, [req.userId, category.rows[0].id, limit]);
+      }
       // Fund jars only with actual available balance; planned allocations are stored in the profile.
       let remaining = opening;
       const fixedFunded = Math.min(fixed, remaining);
@@ -114,10 +130,11 @@ async function onboarding(req, res, next) {
       await client.query(`UPDATE money_jars SET balance=$1 WHERE user_id=$2 AND kind='spendable'`, [spendableFunded, req.userId]);
       await client.query(`UPDATE money_jars SET balance=$1, target=$2 WHERE user_id=$3 AND kind='savings'`, [savingsFunded, savings, req.userId]);
       const { rows: fj } = await client.query(`SELECT id FROM money_jars WHERE user_id=$1 AND kind='custom' AND name='Fixed Expenses'`, [req.userId]);
+      if (!fixed && !fj.length) return;
       if (fj.length) {
-        await client.query(`UPDATE money_jars SET balance=$1, locked=TRUE WHERE id=$2`, [fixedFunded, fj[0].id]);
+        await client.query(`UPDATE money_jars SET balance=$1, target=$3, locked=TRUE WHERE id=$2`, [fixedFunded, fj[0].id, fixed]);
       } else {
-        await client.query(`INSERT INTO money_jars (user_id,name,kind,balance,locked) VALUES ($1,'Fixed Expenses','custom',$2,TRUE)`, [req.userId, fixedFunded]);
+        await client.query(`INSERT INTO money_jars (user_id,name,kind,balance,locked,target) VALUES ($1,'Fixed Expenses','custom',$2,TRUE,$3)`, [req.userId, fixedFunded, fixed]);
       }
     });
 

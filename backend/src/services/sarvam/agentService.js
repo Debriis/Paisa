@@ -77,11 +77,6 @@ async function executeTool(userId, name, args, { confirmed }) {
 }
 
 async function handle(userId, message, { confirmed = false, pendingAction = null, language } = {}) {
-  if (!hasKey()) {
-    // Fallback: simple keyword handling
-    return { reply: 'AI is not configured. Set SARVAM_API_KEY to enable the voice agent. You can still use the app manually.', toolResults: [] };
-  }
-
   if (confirmed) {
     const proposal = proposals.get(userId);
     if (!proposal || proposal.id !== pendingAction?.id || proposal.expires < Date.now()) throw Object.assign(new Error('Confirmation expired. Ask again.'),{status:409});
@@ -91,6 +86,11 @@ async function handle(userId, message, { confirmed = false, pendingAction = null
   }
   if (typeof message !== 'string' || !message.trim() || message.length>4000) throw Object.assign(new Error('Enter a message under 4000 characters'),{status:400});
   proposals.delete(userId);
+  if (!hasKey()) {
+    // Fallback: simple keyword handling
+    return { reply: 'AI is not configured. Set SARVAM_API_KEY to enable the voice agent. You can still use the app manually.', toolResults: [] };
+  }
+
   const systemPrompt = `You are PAISA, an AI personal finance assistant for Indian college students. You help with balance, spending, budgets, savings jars, and purchase decisions. Use tools for real data. Never invent financial numbers. Confirm before mutating actions. Reply in ${["en-IN", "hi-IN", "ta-IN", "te-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN"].includes(language) ? language : "the user's language"}.`;
 
   const recent=await history(userId,6);

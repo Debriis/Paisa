@@ -51,6 +51,7 @@ export const api = {
   register: (email, password, full_name) => request('/auth/register', { method: 'POST', body: { email, password, full_name } }),
   login: (email, password) => request('/auth/login', { method: 'POST', body: { email, password } }),
   profile: () => request('/profile'),
+  onboardingTurn: body => request('/profile/onboarding/turn', { method: 'POST', body }),
   onboarding: (data) => request('/profile/onboarding', { method: 'POST', body: data }),
   updateProfile: (data) => request('/profile', { method: 'PUT', body: data }),
   balance: () => request('/transactions/balance'),
@@ -77,7 +78,7 @@ export const api = {
   agentChat: (message, confirmed, pendingAction, language_code) => request('/agent/chat', { method: 'POST', body: { message, confirmed, pendingAction, language_code } }),
   agentHistory:()=>request('/agent/history'),
   agentStatus: () => request('/agent/status'),
-  speak: (text, language_code) => request('/agent/speak', { method: 'POST', body: { text, language_code } }),
+  speak: (text, language_code, speaker = 'ritu') => request('/agent/speak', { method: 'POST', body: { text, language_code, speaker } }),
   exportXlsx: () => request('/export/xlsx', { binary: true }),
   commitImport: (transactions) => request('/statements/commit', { method: 'POST', body: { transactions } }),
 };

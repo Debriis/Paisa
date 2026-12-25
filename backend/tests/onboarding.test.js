@@ -92,3 +92,35 @@ test('onboarding: retry does not duplicate jars or change saved data', async () 
     assert.equal(Number(match.balance), Number(j.balance));
   }
 });
+test('onboarding funds reserves once and tracks only chosen category budgets', async () => {
+  const token = await registerLogin(`jars_${Date.now()}@paisa.dev`);
+  const next = new Date(Date.now() + 10 * 86400000).toISOString().slice(0,10);
+  const plan = {
+    monthly_income: 25000, current_balance: 20000, next_income_date: next,
+    fixed_expenses: 6000, savings_target: 5000, daily_limit: 700,
+    food: 4000, travel: 0, fun: 0,
+  };
+  const post = (path, body) => req(path, { method: 'POST', token, body });
+  await assert.rejects(post('/profile/onboarding', { ...plan, food: 10000 }), /exceed/);
+  await post('/profile/onboarding', plan);
+  await post('/profile/onboarding', { ...plan, travel: 500 });
+  const balance = await req('/transactions/balance', { token });
+  assert.equal(balance.total, 20000);
+  assert.equal(balance.spendable, 9000);
+  assert.equal(balance.safeToday, 700);
+  await post('/transactions', { category: 'Food', type: 'expense', amount: 250 });
+  const { budgets } = await req('/budgets', { token });
+  assert.deepEqual(budgets.map(b => [b.category_name, b.remaining]), [['Food', 3750]]);
+  const after = await req('/transactions/balance', { token });
+  assert.equal(after.total, 19750);
+  assert.equal(after.safeToday, 450);
+});
+test('chat turns extract a clear amount without saving a plan or guessing an ambiguous answer', async () => {
+  const token = await registerLogin(`chat_${Date.now()}@paisa.dev`);
+  const turn = message => req('/profile/onboarding/turn', {
+    token, method: 'POST', body: { field: 'monthly_income', message, question: 'When is your next allowance?' },
+  });
+  assert.equal((await turn('I get 25,000 rupees')).value, '25000');
+  assert.equal((await turn('20,000 or 25,000')).value, null);
+  assert.equal((await req('/profile', { token })).profile.onboarding_complete, false);
+});

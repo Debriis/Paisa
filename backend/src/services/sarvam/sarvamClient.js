@@ -8,7 +8,7 @@ function headers(extra = {}) {
   return h;
 }
 
-async function chat(messages, { model, tools, tool_choice, temperature } = {}) {
+async function chat(messages, { model, tools, tool_choice, temperature, timeout = 60000 } = {}) {
   if (!hasKey()) throw new Error('SARVAM_API_KEY not set');
   const url = `${env.sarvam.baseUrl}/v2/chat/completions`;
   const body = {
@@ -18,7 +18,7 @@ async function chat(messages, { model, tools, tool_choice, temperature } = {}) {
   if (tools) body.tools = tools;
   if (tool_choice) body.tool_choice = tool_choice;
   if (temperature !== undefined) body.temperature = temperature;
-  const r = await axios.post(url, body, { headers: headers({ 'Content-Type': 'application/json' }), timeout: 60000 });
+  const r = await axios.post(url, body, { headers: headers({ 'Content-Type': 'application/json' }), timeout });
   return r.data;
 }
 
