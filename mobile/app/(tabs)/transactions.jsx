@@ -1,3 +1,4 @@
+import { GlassJar } from '../../src/components/PaisaArt';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, Alert, Platform, useWindowDimensions } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -11,10 +12,7 @@ let paisaNotifications = null;
 try { paisaNotifications = require('paisa-notifications'); } catch (e) { paisaNotifications = null; }
 
 const inr = (v) => '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-const ICONS = {
-  Food: '🍜', Groceries: '🛒', Transport: '🚌', Shopping: '🛍️', Subscriptions: '▶️', Bills: '🧾', Health: '💊',
-  Rent: '🏠', Education: '📚', 'Personal Care': '✨', Entertainment: '🎬', Travel: '✈️', Salary: '💼', Miscellaneous: '🫧',
-};
+
 const DAY_NAMES = ['Today', 'Yesterday'];
 
 function dayKey(d) { const dt = new Date(d); return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; }
@@ -202,7 +200,7 @@ export default function Transactions() {
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
                       <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }}>
-                        <Text style={{ fontSize: 18 }}>{ICONS[t.category_name] || '🫧'}</Text>
+                        <GlassJar size={28} level={0.6}/>
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: theme.text, fontWeight: '700', fontSize: 14 }} numberOfLines={2}>{t.merchant || t.type}</Text>

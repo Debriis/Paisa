@@ -5,5 +5,6 @@ const c = require('../controllers/profileController');
 router.use(requireAuth);
 router.get('/', c.getProfile);
 router.put('/', c.updateProfile);
+router.post('/onboarding/turn', require('../controllers/onboardingChat').turn);
 router.post('/onboarding', c.onboarding);
 module.exports = router;

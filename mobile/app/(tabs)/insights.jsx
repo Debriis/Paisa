@@ -1,11 +1,11 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { useTheme } from '../src/theme/ThemeContext';
-import { api } from '../src/services/api';
-import { Card, Heading, Muted, Button, Spacer, Screen, Badge, ProgressBar, SectionHeader, EmptyState, Chip } from '../src/components/ui';
-import JellyMascot from '../src/components/JellyMascot';
-import { jellyColors, radii, spacing } from '../src/theme/tokens';
+import { useTheme } from '../../src/theme/ThemeContext';
+import { api } from '../../src/services/api';
+import { Card, Heading, Muted, Button, Spacer, Screen, Badge, ProgressBar, SectionHeader, EmptyState, Chip } from '../../src/components/ui';
+import JellyMascot from '../../src/components/JellyMascot';
+import { jellyColors, radii, spacing } from '../../src/theme/tokens';
 
 const inr = (v) => '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 const COLORS = [jellyColors.spend.base, jellyColors.plan.base, jellyColors.save.base, jellyColors.insights.base, jellyColors.ai.base, '#0EA5E9'];
@@ -42,7 +42,7 @@ export default function Insights() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: spacing.md }}>
-        <Button title="← Back" variant="secondary" onPress={() => router.back()} style={{ paddingVertical: 8, paddingHorizontal: 12, minHeight: 38 }} />
+        <Button title="Talk to PAISA" variant="secondary" onPress={() => router.push('/(tabs)/agent')} style={{ paddingVertical: 8, paddingHorizontal: 12, minHeight: 38 }} />
       </View>
       <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: 16, marginBottom: spacing.xl }}>
         <JellyMascot size={wide ? 150 : 118} color="insights" mood={net < 0 ? 'warning' : 'happy'} active={loading} />

@@ -193,10 +193,8 @@ export function SectionHeader({ title, action, onAction }) {
 }
 
 export function EmptyState({ title, body, action, onAction }) {
-  const { theme } = useTheme();
   return (
     <Card style={{ alignItems: 'center', paddingVertical: spacing.xxl }}>
-      <Text style={{ fontSize: 28, marginBottom: spacing.sm }}>🫧</Text>
       <Heading size="h3" style={{ textAlign: 'center' }}>{title}</Heading>
       {body ? <Muted style={{ textAlign: 'center', marginTop: 6 }}>{body}</Muted> : null}
       {action ? <Button title={action} onPress={onAction} variant="secondary" style={{ marginTop: spacing.md }} /> : null}

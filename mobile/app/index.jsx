@@ -15,7 +15,7 @@ export default function Index() {
         const p = await api.profile();
         if (p.profile && !p.profile.onboarding_complete) router.replace('/onboarding');
         else router.replace('/(tabs)');
-      } catch (e) { router.replace('/(tabs)'); }
+      } catch (e) { router.replace((await api.getToken()) ? '/(tabs)' : '/account'); }
     })();
   }, []);
   return <View style={{ flex: 1, backgroundColor: theme.bg, justifyContent: 'center' }}><ActivityIndicator color={theme.primary} /></View>;

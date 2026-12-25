@@ -174,7 +174,7 @@ async function getBalance(userId) {
     const { rows: jars } = await client.query(`SELECT * FROM money_jars WHERE user_id=$1`, [userId]);
     const spendable = jars.find(j => j.kind === 'spendable');
     const savings = jars.find(j => j.kind === 'savings');
-    const { rows: prof } = await client.query(`SELECT * FROM financial_profiles WHERE user_id=$1`, [userId]);
+    const { rows: prof } = await client.query(`SELECT p.*, u.full_name, p.next_income_date - CURRENT_DATE AS days_left FROM financial_profiles p JOIN users u ON u.id=p.user_id WHERE p.user_id=$1`, [userId]);
     const profile = prof[0];
     // today's spend
     const { rows: today } = await client.query(
@@ -188,6 +188,15 @@ async function getBalance(userId) {
       FROM transactions WHERE user_id=$1`,[userId]);
     const todaySpend = Number(today[0].s);
     const dailyLimit = Number(profile?.daily_limit || 0);
+    const daysLeft = profile?.days_left;
+    const flexible = Math.max(0, Math.round(Number(spendable?.balance || 0) * 100));
+    const unfunded = Math.max(0, Number(profile?.fixed_expenses || 0) -
+      Number(jars.find(j => j.name === 'Fixed Expenses')?.balance || 0));
+    const available = Math.max(0, flexible - Math.round(unfunded * 100));
+    const safeToday = daysLeft > 0
+      ? Math.min(Math.floor(available / daysLeft), dailyLimit > 0
+        ? Math.max(0, Math.round((dailyLimit - todaySpend) * 100)) : available) / 100
+      : null;
     return {
       ...totals,
       balanceBasis: 'user-recorded estimate',
@@ -199,7 +208,7 @@ async function getBalance(userId) {
       profile,
       todaySpend: round2(todaySpend),
       dailyRemaining: round2(dailyLimit - todaySpend),
-      dailyLimit,
+      dailyLimit, daysLeft, safeToday,
     };
   });
 }
