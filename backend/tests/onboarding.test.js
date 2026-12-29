@@ -122,6 +122,7 @@ test('chat turns extract a clear amount without saving a plan or guessing an amb
   });
   assert.equal((await turn('I get 25,000 rupees')).value, '25000');
   assert.equal((await turn('20,000 or 25,000')).value, null);
+  assert.equal((await turn('నా భత్యం ₹500.')).value, '500');
   const bundled = await req('/profile/onboarding/turn', {method: 'POST', token,
     body: {field: 'rent', message: 'Rent 4,000, groceries 2,000 and electricity 500', question: 'What is your grocery estimate?'}});
   assert.equal(bundled.value, '4000');

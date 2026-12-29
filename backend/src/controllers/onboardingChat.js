@@ -55,7 +55,10 @@ async function turn(req, res, next) {
     const { field, message, question, language } = request.parse(req.body);
     const direct = message.replace(/[,₹]/g,'').trim();
     const amount = direct.match(/^(?:i (?:get|receive|have|spend|save) |about |around )?(\d+(?:\.\d{1,2})?)(?: rupees)?$/i);
-    const candidate = field === 'next_income_date' ? direct : amount?.[1];
+    const statedAmounts = [...message.matchAll(/₹\s*([\d,]+(?:\.\d{1,2})?)/g)]
+      .map(match => match[1].replace(/,/g, ''));
+    const uniqueStatedAmount = statedAmounts.length === 1 ? statedAmounts[0] : null;
+    const candidate = field === 'next_income_date' ? direct : amount?.[1] || uniqueStatedAmount;
     const updates = labelledEstimates(message);
     const fallback = updates[field] ?? (valid(field, candidate) ? candidate : null);
     if (!sarvam.hasKey()) return res.json({ value: fallback, updates });
