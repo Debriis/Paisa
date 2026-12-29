@@ -4,7 +4,7 @@ import { View, Text, Alert, useWindowDimensions } from 'react-native';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { api } from '../../src/services/api';
 import { Card, Heading, Muted, Button, Input, Spacer, Screen, Badge, ProgressBar, SectionHeader, EmptyState, Chip } from '../../src/components/ui';
-import JellyMascot from '../../src/components/JellyMascot';
+import Buglu from '../../src/components/Buglu';
 import { jellyColors, radii, spacing } from '../../src/theme/tokens';
 
 const inr = (v) => '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -52,7 +52,7 @@ export default function Jars() {
 
   const spendable = jars.find(j => j.kind === 'spendable');
   const savings = jars.find(j => j.kind === 'savings');
-  const fixed = jars.find(j => j.kind === 'custom' && j.name === 'Fixed Expenses');
+  const reserved = jars.filter(j => j.kind === 'custom').reduce((sum, jar) => sum + Number(jar.balance), 0);
   const savingsTarget = Number(savings?.target || 0);
   const savingsBalance = Number(savings?.balance || 0);
   const savingsPct = savingsTarget > 0 ? (savingsBalance / savingsTarget) * 100 : 0;
@@ -61,9 +61,8 @@ export default function Jars() {
   return (
     <Screen>
       <View style={{ flexDirection: wide ? 'row' : 'column', alignItems: 'center', gap: 16, marginBottom: spacing.xl }}>
-        <JellyMascot size={wide ? 150 : 118} color="save" mood="happy" />
+        <Buglu size={wide ? 150 : 118} state="happy" />
         <View style={{ flex: 1, alignItems: wide ? 'flex-start' : 'center' }}>
-          <Badge label="JELLY 03 · SAVE" tone="success" />
           <Heading size="display" style={{ marginTop: 8, textAlign: wide ? 'left' : 'center' }}>Give every rupee a home.</Heading>
           <Muted style={{ marginTop: 6, textAlign: wide ? 'left' : 'center', fontSize: 14 }}>Virtual jars show where your real recorded money sits. They are not bank transfers.</Muted>
         </View>
@@ -90,7 +89,7 @@ export default function Jars() {
           <Muted style={{ marginTop: 4 }}>Jars only hold actual recorded money.</Muted>
           <Spacer size="sm" />
           <Muted>Spendable {inr(spendable?.balance)}</Muted>
-          <Muted>Fixed expenses {inr(fixed?.balance)}</Muted>
+          <Muted>Other reserves {inr(reserved)}</Muted>
         </Card>
       </View>
 

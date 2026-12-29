@@ -10,11 +10,16 @@ const inr = (v) => '₹' + Number(v || 0).toLocaleString('en-IN', { maximumFract
 
 export default function Wishlist() {
   const { theme } = useTheme();
+  const [profile, setProfile] = useState(null);
   const [goals, setGoals] = useState([]);
   const [goal, setGoal] = useState('');
   const [target, setTarget] = useState('');
   const load = useCallback(async () => {
-    try { setGoals((await api.goals()).goals); }
+    try {
+      const [result, account] = await Promise.all([api.goals(), api.profile()]);
+      setGoals(result.goals);
+      setProfile(account.profile);
+    }
     catch (error) { Alert.alert('Wishlist', error.message); }
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
@@ -23,7 +28,13 @@ export default function Wishlist() {
     catch (e) { Alert.alert('Goal', e.message); }
   }
 
-  return <Screen><Heading>Wishlist</Heading><Spacer /><Card>
+  return <Screen><Heading>Wishlist</Heading><Spacer />
+    {Number(profile?.savings_target) > 0 && <Card style={{ marginBottom: 14, backgroundColor: theme.primarySoft }}>
+      <Heading size="h2">Monthly savings plan</Heading>
+      <Text style={{ color: theme.text, fontSize: 26, fontWeight: '800', marginVertical: 6 }}>{inr(profile.savings_target)}</Text>
+      <Muted>Preferred target · Minimum {inr(profile.savings_floor)}</Muted>
+    </Card>}
+    <Card>
 <Heading size="h2">Planned purchases</Heading>
             {goals.length === 0 ? <Muted style={{ marginTop: 6 }}>No goals yet. Give your savings a name.</Muted> : goals.map(g => {
               const pct = Number(g.target_amount) > 0 ? (Number(g.current_amount) / Number(g.target_amount)) * 100 : 0;

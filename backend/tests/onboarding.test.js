@@ -122,5 +122,42 @@ test('chat turns extract a clear amount without saving a plan or guessing an amb
   });
   assert.equal((await turn('I get 25,000 rupees')).value, '25000');
   assert.equal((await turn('20,000 or 25,000')).value, null);
+  const bundled = await req('/profile/onboarding/turn', {method: 'POST', token,
+    body: {field: 'rent', message: 'Rent 4,000, groceries 2,000 and electricity 500', question: 'What is your grocery estimate?'}});
+  assert.equal(bundled.value, '4000');
+  assert.deepEqual(bundled.updates, {rent: '4000', groceries: '2000', electricity: '500'});
   assert.equal((await req('/profile', { token })).profile.onboarding_complete, false);
+});
+
+
+test('student plan earmarks individual essentials and treats the minimum as part of preferred savings', async () => {
+  const token = await registerLogin(`student_${Date.now()}@paisa.dev`);
+  const plan = {
+    monthly_income: 12000, current_balance: 10000, rent: 2500.50, groceries: 1200,
+    electricity: 300, other_essentials: 0, fixed_expenses: 9999, savings_target: 1500,
+    savings_floor: 500, food: 500, travel: 0, fun: 0,
+    next_income_date: new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10),
+  };
+  const post = body => req('/profile/onboarding', {method: 'POST', token, body});
+  await assert.rejects(post({...plan, savings_floor: 1501}), /minimum savings/i);
+  await assert.rejects(post({...plan, rent: 8600}), /monthly income|exceed/i);
+  await post(plan);
+  await post(plan);
+  const balance = await req('/transactions/balance', { token });
+  assert.equal(Number(balance.profile.savings_floor), 500);
+  assert.equal(Number(balance.profile.fixed_expenses), 4000.50);
+  assert.deepEqual(balance.jars.filter(j => j.reserve_field).map(j => [j.name, Number(j.balance)]).sort(), [
+    ['Electricity', 300], ['Groceries', 1200], ['Rent', 2500.50],
+  ]);
+  assert.equal(balance.total, 10000);
+  assert.equal(balance.savings, 1500);
+  assert.equal(balance.spendable, 4499.50);
+  assert.equal(balance.safeToday, Math.floor(449950 / balance.daysLeft) / 100);
+  const update = body => req('/profile', {method: 'PUT', token, body});
+  await assert.rejects(update({fixed_expenses: 6000}), /itemized/);
+  await assert.rejects(update({savings_target: 100}), /minimum savings/i);
+  await update({savings_floor: 250, savings_target: 1200});
+  const updated = await req('/profile', {token});
+  assert.equal(Number(updated.profile.savings_floor), 250);
+  assert.equal(Number(updated.jars.find(j => j.kind === 'savings').balance), 1500);
 });

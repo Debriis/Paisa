@@ -43,7 +43,7 @@ async function tts(text, { model, speaker, language_code = 'en-IN', pace } = {})
   const body = {
     text,
     language_code: language_code || 'en-IN',
-    speaker: speaker || 'shubh',
+    speaker: speaker || 'ritu',
     model: model || env.sarvam.tts || 'bulbul:v3',
   };
   if (pace) body.pace = pace;

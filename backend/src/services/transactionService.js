@@ -191,8 +191,9 @@ async function getBalance(userId) {
     const daysLeft = profile?.days_left;
     const flexible = Math.max(0, Math.round(Number(spendable?.balance || 0) * 100));
     const unfunded = Math.max(0, Number(profile?.fixed_expenses || 0) -
-      Number(jars.find(j => j.name === 'Fixed Expenses')?.balance || 0));
-    const available = Math.max(0, flexible - Math.round(unfunded * 100));
+      jars.filter(j => j.reserve_field).reduce((sum, j) => sum + Number(j.balance), 0));
+    const minimumShortfall = Math.max(0, Number(profile?.savings_floor || 0) - Number(savings?.balance || 0));
+    const available = Math.max(0, flexible - Math.round(unfunded * 100) - Math.round(minimumShortfall * 100));
     const safeToday = daysLeft > 0
       ? Math.min(Math.floor(available / daysLeft), dailyLimit > 0
         ? Math.max(0, Math.round((dailyLimit - todaySpend) * 100)) : available) / 100

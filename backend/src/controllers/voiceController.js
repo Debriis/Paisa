@@ -2,9 +2,11 @@ const { stt, tts, hasKey } = require('../services/sarvam/sarvamClient');
 
 async function transcribe(req, res, next) {
   try {
-    if (!req.file?.size || !['audio/wav','audio/x-wav','audio/mp4','audio/m4a','audio/mpeg','audio/webm'].includes(req.file.mimetype)) return res.status(400).json({ error: 'audio file required' });
+    const contentType = req.file?.mimetype?.split(';')[0]?.toLowerCase();
+    const audioTypes = ['audio/wav', 'audio/x-wav', 'audio/mp4', 'audio/m4a', 'audio/x-m4a', 'audio/mpeg', 'audio/webm', 'audio/ogg'];
+    if (!req.file?.size || !audioTypes.includes(contentType)) return res.status(400).json({ error: 'Audio file required.' });
     if (!hasKey()) return res.status(503).json({error: "Speech is unavailable. Type your answer instead."});
-    const data = await stt(req.file.buffer, req.file.originalname || 'audio.wav', {contentType:req.file.mimetype, language_code:req.body?.language_code});
+    const data = await stt(req.file.buffer, req.file.originalname || 'audio.wav', {contentType, language_code:req.body?.language_code});
     res.json(data);
   } catch (e) { next(e); }
 }

@@ -41,7 +41,8 @@ export default function Settings() {
     try {
       await api.updateProfile({
         monthly_income: profile.monthly_income,
-        fixed_expenses: profile.fixed_expenses,
+        ...(profile.rent == null ? { fixed_expenses: profile.fixed_expenses } : {}),
+        savings_floor: profile.savings_floor ?? 0,
         savings_target: profile.savings_target,
         daily_limit: profile.daily_limit,
         next_income_date: profile.next_income_date || null,
@@ -95,11 +96,19 @@ export default function Settings() {
                 <>
                   <Input label="Monthly income (₹)" value={String(profile.monthly_income ?? '')} onChangeText={v => setProfile(p => ({ ...p, monthly_income: v }))} keyboardType="numeric" />
                   <View style={{ flexDirection: 'row', gap: 8 }}>
+                    {profile.rent == null ? (
                     <Input label="Fixed monthly expenses (₹)" value={String(profile.fixed_expenses ?? '')} onChangeText={v => setProfile(p => ({ ...p, fixed_expenses: v }))} keyboardType="numeric" style={{ flex: 1 }} />
+                    ) : <View style={{ flex: 1, justifyContent: 'center' }}>
+                      <Muted>Essential reserves</Muted>
+                      <Text style={{ color: theme.text, fontWeight: '700' }}>₹{Number(profile.fixed_expenses).toLocaleString('en-IN')}</Text>
+                    </View>}
                     <Input label="Savings target (₹)" value={String(profile.savings_target ?? '')} onChangeText={v => setProfile(p => ({ ...p, savings_target: v }))} keyboardType="numeric" style={{ flex: 1 }} />
                   </View>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <Input label="Minimum savings (₹)" value={String(profile.savings_floor ?? 0)} onChangeText={v => setProfile(p => ({ ...p, savings_floor: v }))} keyboardType="numeric" style={{ flex: 1 }} />
                     <Input label="Daily limit (₹)" value={String(profile.daily_limit ?? '')} onChangeText={v => setProfile(p => ({ ...p, daily_limit: v }))} keyboardType="numeric" style={{ flex: 1 }} />
+                  </View>
+                  <View>
                     <Input label="Next income date" value={String(profile.next_income_date || '').slice(0, 10)} onChangeText={v => setProfile(p => ({ ...p, next_income_date: v }))} placeholder="YYYY-MM-DD" style={{ flex: 1 }} />
                   </View>
                   <Button title="Save profile" onPress={saveProfile} />

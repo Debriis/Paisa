@@ -1,19 +1,25 @@
 import React, { useId } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import Svg, { Defs, LinearGradient, RadialGradient, Stop, Path, Rect, Circle, Ellipse } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, RadialGradient, Stop, Path, Rect, Circle, Ellipse, G } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
 
 export function Sky() {
   const { mode } = useTheme();
+  const id = 'sky' + useId().replace(/[^a-z0-9]/gi, '');
   return <Svg pointerEvents="none" style={{ position: 'absolute', inset: 0 }} width="100%" height="100%">
     <Defs>
-      <LinearGradient id="sky" x2="0.3" y2="1">
-        <Stop stopColor={mode === 'dark' ? '#182e50' : '#bbddff'}/>
-        <Stop offset="0.45" stopColor={mode === 'dark' ? '#1c3458' : '#e0f3ff'}/>
+      <LinearGradient id={id} x2="0.3" y2="1">
+        <Stop stopColor={mode === 'dark' ? '#182e50' : '#c8e8ff'}/>
+        <Stop offset="0.45" stopColor={mode === 'dark' ? '#1c3458' : '#e0f6ff'}/>
         <Stop offset="1" stopColor={mode === 'dark' ? '#131a30' : '#f0f3ff'}/>
       </LinearGradient>
+      <RadialGradient id={id+'mint'} cx="0.96" cy="0.18" r="0.73">
+        <Stop stopColor={mode === 'dark' ? '#21636d' : '#a3f3d9'} stopOpacity="0.68"/>
+        <Stop offset="1" stopColor="#a3f3d9" stopOpacity="0"/>
+      </RadialGradient>
     </Defs>
-    <Rect width="100%" height="100%" fill="url(#sky)"/>
+    <Rect width="100%" height="100%" fill={`url(#${id})`}/>
+    <Rect width="100%" height="100%" fill={`url(#${id}mint)`}/>
     <Ellipse cx="86%" cy="0" rx="60%" ry="24%" fill="#fff" opacity="0.19"/>
   </Svg>;
 }
@@ -81,7 +87,9 @@ export function GlassJar({ size, level, tint = 0, main = false }) {
     {Array.from({length: count}, (_,i) => {
       const x = 64 + (i%cols - (cols-1)/2)*(radius*2) + (Math.floor(i/cols)%2 ? 2 : -2);
       const y = 137 - radius - Math.floor(i/cols)*radius*1.78 - i%3;
-      return <Circle key={i} cx={x} cy={y} r={radius} fill={`url(#${id}${main ? (i*3+Math.floor(i/4))%4 : tint%4})`} stroke="#fff" strokeOpacity="0.45"/>;
+      return <G key={i}><Circle cx={x} cy={y} r={radius} fill={`url(#${id}${main ? (i*3+Math.floor(i/4))%4 : tint%4})`} stroke="#fff" strokeOpacity="0.45"/>
+        <Ellipse cx={x-radius*.34} cy={y-radius*.38} rx={radius*.22} ry={radius*.14} fill="#fff" opacity="0.86"/>
+      </G>;
     })}
     <Path d="M17 67V55Q17 43 30 37M110 62V103" stroke="#fff" strokeWidth="5" opacity="0.8" strokeLinecap="round" fill="none"/>
     <Rect x="21" y="5" width="86" height="18" rx="6" fill={`url(#${id}cap)`}/>

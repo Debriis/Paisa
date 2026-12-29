@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View, Text, Pressable, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { useTheme } from '../../src/theme/ThemeContext';
 import { api } from '../../src/services/api';
@@ -37,7 +37,7 @@ export default function Home() {
       name: j.name, value: j.balance, target: j.target,
     })),
   ];
-  const columns = Math.min(5, Math.max(3, jars.length));
+  const jarWidth = Math.min(98, Math.max(76, (Math.min(width, 560) - 40) / Math.min(4, Math.max(1, jars.length))));
   const size = Math.min(174, width * .43);
   const income = Number(balance.profile?.monthly_income);
   const level = balance.total > 0 ? Math.max(.06, income ? balance.total / income : 1) : 0;
@@ -67,16 +67,16 @@ export default function Home() {
       <Heading size="h2">Your jars</Heading>
       <Pressable hitSlop={12} onPress={() => router.push('/(tabs)/jars')}><Text style={{ color: theme.primary, fontWeight: '700' }}>Manage</Text></Pressable>
     </View>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={jars.length > 4} contentContainerStyle={{ paddingBottom: 5 }}>
       {jars.map((jar, i) => <Pressable key={i} onPress={() => router.push(jar.planned ? '/(tabs)/budgets' : '/(tabs)/jars')}
-        style={{ width: (100 / columns) + '%', alignItems: 'center', paddingHorizontal: 2, gap: 3 }}>
-        <GlassJar size={Math.min(82, (width-48)/columns)} tint={i} level={Number(jar.target) ? jar.value / jar.target : Number(jar.value) > 0 ? 1 : 0}/>
+        style={{ width: jarWidth, alignItems: 'center', paddingHorizontal: 2, gap: 3 }}>
+        <GlassJar size={Math.min(82, jarWidth - 8)} tint={i} level={Number(jar.target) ? jar.value / jar.target : Number(jar.value) > 0 ? 1 : 0}/>
         <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontWeight: '700', color: theme.text, fontSize: 12, textAlign: 'center' }}>{names[jar.name] || jar.name}</Text>
         <Text style={{ fontWeight: '800', color: theme.text, fontSize: 13 }} numberOfLines={1} adjustsFontSizeToFit>{rupees(jar.value)}</Text>
         <Muted style={{ fontSize: 10 }}>{jar.planned ? 'Budget left' : 'Reserved'}</Muted>
       </Pressable>)}
       {!jars.length && <Button title="Plan a category" onPress={() => router.push('/(tabs)/budgets')}/>}
-    </View>
+    </ScrollView>
     <Pressable onPress={() => router.push('/(tabs)/settings')} style={{ ...card, ...row, backgroundColor: theme.primarySoft, gap: 8 }}>
       <View style={{ flex: 1 }}>
         <Text style={{ fontWeight: '700', color: theme.text }}>Safe to spend today</Text>

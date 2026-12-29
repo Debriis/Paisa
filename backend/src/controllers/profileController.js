@@ -58,7 +58,7 @@ async function updateProfile(req, res, next) {
   try {
     const b = req.body || {};
     const fields = []; const params = [req.userId];
-    const allowed = ['monthly_income','fixed_expenses','savings_target','daily_limit','income_frequency','next_income_date'];
+    const allowed = ['monthly_income','fixed_expenses','savings_target','savings_floor','daily_limit','income_frequency','next_income_date'];
     for (const k of allowed) {
       if (b[k] !== undefined) {
         if (k === 'next_income_date') {
@@ -74,7 +74,26 @@ async function updateProfile(req, res, next) {
       }
     }
     if (fields.length) {
-      await pool.query(`UPDATE financial_profiles SET ${fields.join(',')}, updated_at=NOW() WHERE user_id=$1`, params);
+      await atomic(async client => {
+        const { rows: [current] } = await client.query(
+          'SELECT fixed_expenses,rent,savings_floor,savings_target FROM financial_profiles WHERE user_id=$1 FOR UPDATE',
+          [req.userId]
+        );
+        if (!current) throw Object.assign(new Error('Profile unavailable.'), {status: 404});
+        if (current.rent !== null && b.fixed_expenses !== undefined &&
+            paise(b.fixed_expenses, true) !== paise(current.fixed_expenses, true)) {
+          throw Object.assign(new Error('Essentials are the sum of your itemized estimates.'), {status: 400});
+        }
+        if (paise(b.savings_floor ?? current.savings_floor, true) >
+            paise(b.savings_target ?? current.savings_target, true)) {
+          throw Object.assign(new Error('Minimum savings cannot exceed your preferred savings target.'), {status: 400});
+        }
+        await client.query(`UPDATE financial_profiles SET ${fields.join(',')}, updated_at=NOW() WHERE user_id=$1`, params);
+        if (b.savings_target !== undefined) {
+          await client.query("UPDATE money_jars SET target=$2 WHERE user_id=$1 AND kind='savings'",
+            [req.userId, b.savings_target]);
+        }
+      });
     }
     res.json({ ok: true });
   } catch (e) { next(e); }
@@ -92,22 +111,35 @@ async function onboarding(req, res, next) {
       }
       const monthlyIncome = validateAmount('Monthly income', b.monthly_income ?? 0);
       const opening = validateAmount('Current balance', b.current_balance ?? 0);
-      const fixed = validateAmount('Fixed expenses', b.fixed_expenses ?? 0);
+      const essentials = [
+        ['rent', 'Rent'], ['groceries', 'Groceries'], ['electricity', 'Electricity'],
+        ['other_essentials', 'Other essentials'],
+      ];
+      const itemized = essentials.some(([field]) => Object.hasOwn(b, field));
+      const reserves = (itemized ? essentials : [['fixed_expenses', 'Fixed Expenses']])
+        .map(([field, name]) => ({ field, name, estimate: validateAmount(name, b[field] ?? 0) }));
+      const fixedCents = reserves.reduce((sum, r) => sum + paise(r.estimate, true), 0);
+      const fixed = fixedCents / 100;
       const savings = validateAmount('Savings target', b.savings_target ?? 0);
+      const floor = validateAmount('Minimum savings', b.savings_floor ?? 0);
+      if (floor > savings) {
+        throw Object.assign(new Error('Minimum savings cannot exceed your preferred savings target.'), {status: 400});
+      }
       const daily = validateAmount('Daily spending limit', b.daily_limit ?? 0);
       const freq = b.income_frequency || 'monthly';
       const nextDate = normalizeDate(b.next_income_date);
-      if (fixed + savings > monthlyIncome) {
+      if (fixedCents + paise(savings, true) > paise(monthlyIncome, true)) {
         throw Object.assign(new Error('Planned fixed expenses and savings target cannot exceed monthly income'), { status: 400 });
       }
       await client.query(
-        `UPDATE financial_profiles SET monthly_income=$2, current_balance=$3, fixed_expenses=$4, savings_target=$5, daily_limit=$6, income_frequency=$7, next_income_date=$8, onboarding_complete=TRUE, updated_at=NOW() WHERE user_id=$1`,
-        [req.userId, monthlyIncome, opening, fixed, savings, daily, freq, nextDate]
+        `UPDATE financial_profiles SET monthly_income=$2, current_balance=$3, fixed_expenses=$4, savings_target=$5, daily_limit=$6, income_frequency=$7, next_income_date=$8, savings_floor=$9, rent=$10, groceries=$11, electricity=$12, other_essentials=$13, onboarding_complete=TRUE, updated_at=NOW() WHERE user_id=$1`,
+        [req.userId, monthlyIncome, opening, fixed, savings, daily, freq, nextDate, floor,
+          ...essentials.map(([key]) => itemized ? b[key] ?? 0 : null)]
       );
       const categories = [['Food', b.food], ['Transport', b.travel], ['Entertainment', b.fun]]
         .map(([name, value]) => [name, validateAmount(name, value ?? 0)]);
       const planned = categories.reduce((total, [, limit]) => total + paise(limit, true), 0);
-      if (planned && planned + paise(fixed, true) + paise(savings, true) > paise(opening, true)) {
+      if ((itemized || planned) && planned + fixedCents + paise(savings, true) > paise(opening, true)) {
         throw Object.assign(new Error('Your planned jars exceed your current balance.'), { status: 400 });
       }
       for (const [name, limit] of categories) {
@@ -121,21 +153,22 @@ async function onboarding(req, res, next) {
           DO UPDATE SET monthly_limit=excluded.monthly_limit`, [req.userId, category.rows[0].id, limit]);
       }
       // Fund jars only with actual available balance; planned allocations are stored in the profile.
-      let remaining = opening;
-      const fixedFunded = Math.min(fixed, remaining);
-      remaining -= fixedFunded;
-      const savingsFunded = Math.min(savings, remaining);
-      remaining -= savingsFunded;
-      const spendableFunded = remaining > 0 ? remaining : 0;
-      await client.query(`UPDATE money_jars SET balance=$1 WHERE user_id=$2 AND kind='spendable'`, [spendableFunded, req.userId]);
-      await client.query(`UPDATE money_jars SET balance=$1, target=$2 WHERE user_id=$3 AND kind='savings'`, [savingsFunded, savings, req.userId]);
-      const { rows: fj } = await client.query(`SELECT id FROM money_jars WHERE user_id=$1 AND kind='custom' AND name='Fixed Expenses'`, [req.userId]);
-      if (!fixed && !fj.length) return;
-      if (fj.length) {
-        await client.query(`UPDATE money_jars SET balance=$1, target=$3, locked=TRUE WHERE id=$2`, [fixedFunded, fj[0].id, fixed]);
-      } else {
-        await client.query(`INSERT INTO money_jars (user_id,name,kind,balance,locked,target) VALUES ($1,'Fixed Expenses','custom',$2,TRUE,$3)`, [req.userId, fixedFunded, fixed]);
+      let available = paise(opening, true);
+      for (const { field, name, estimate } of reserves) {
+        if (!estimate) continue;
+        const funded = Math.min(paise(estimate), available);
+        await client.query(
+          `INSERT INTO money_jars (user_id,name,kind,balance,locked,target,reserve_field)
+           VALUES ($1,$2,'custom',$3,true,$4,$5)`,
+          [req.userId, name, funded / 100, estimate, field]
+        );
+        available -= funded;
       }
+      const saved = Math.min(paise(savings, true), available);
+      await client.query("UPDATE money_jars SET balance=$1 WHERE user_id=$2 AND kind='spendable'",
+        [(available - saved) / 100, req.userId]);
+      await client.query("UPDATE money_jars SET balance=$1,target=$2 WHERE user_id=$3 AND kind='savings'",
+        [saved / 100, savings, req.userId]);
     });
 
     res.json({ ok: true, alreadyComplete });
